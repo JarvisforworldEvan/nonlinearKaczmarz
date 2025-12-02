@@ -1,0 +1,407 @@
+\documentclass{beamer}
+\usetheme{Madrid}
+\usecolortheme{default}
+
+% 添加中文支持
+\usepackage[UTF8]{ctex}
+\usepackage{amsmath,amssymb}
+\usepackage{algorithm,algpseudocode}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{natbib}
+\usepackage{bm}
+
+\title{非线性Kaczmarz方法研究}
+\author{汇报人：尤祥铭}
+\date{\today}
+
+\begin{document}
+
+\begin{frame}
+    \titlepage
+\end{frame}
+
+\begin{frame}{目录}
+    \tableofcontents
+\end{frame}
+
+\section{引言：原Kaczmarz方法}
+\begin{frame}{引言}
+    \begin{itemize}
+        \item 介绍线性方程组的基本背景与Kaczmarz方法的核心思想
+        \item 延伸至非线性场景下的改进方法
+        \item 通过数值实验验证新方法的有效性
+    \end{itemize}
+\end{frame}
+
+\section{线性方程组与Kaczmarz方法}
+\begin{frame}{Kaczmarz方法的核心思想}
+    \begin{block}{基本思想}
+        将大规模问题转化为一堆可分割的小问题，对应于现实场景就是每条行记录对应的数据都可以以非常低的代价单独处理。
+    \end{block}
+\end{frame}
+
+\begin{frame}{线性方程组的定义与超平面解释}
+    \begin{block}{线性方程组}
+        \[ Ax = b, \quad A \in \mathbb{R}^{m \times n} \]
+        假定该方程组至少存在一个解，目标是找到一个可行解。
+    \end{block}
+    
+    \begin{block}{超平面解释}
+        设$\alpha_i$是矩阵$A$的第$i$个行向量，则单个超平面定义为：
+        \[ B_i = \{ x \mid \alpha_i^T x = b_i \} \]
+        线性方程组$Ax = b$等价于寻找所有超平面的交集：
+        \[ x \in \bigcap_{i=1,2,\cdots,m} B_i \]
+    \end{block}
+\end{frame}
+
+\begin{frame}{Kaczmarz迭代方法}
+    \begin{block}{点到超平面的投影原理}
+        点$x$到超平面$B_i = \{ x \mid \alpha_i^T x = b_i \}$的正交投影：
+        \[ x_{\text{proj}} = x - \frac{b_i - \alpha_i^T x}{\|\alpha_i\|^2} \alpha_i \]
+        其中$\frac{|b_i - \alpha_i^T x|}{\|\alpha_i\|}$是点$x$到超平面$B_i$的距离。
+    \end{block}
+    
+    \begin{block}{Kaczmarz迭代算法公式}
+        \[ x_{k+1} = x_k - \frac{b_{i_k} - \alpha_{i_k}^T x_k}{\|\alpha_{i_k}\|^2} \alpha_{i_k} \]
+        其中$i_k = i \mod m$（循环顺序选择超平面）。
+    \end{block}
+\end{frame}
+
+\section{Randomized Kaczmarz迭代方法}
+\begin{frame}{Randomized Kaczmarz的核心改进}
+    \begin{itemize}
+        \item \textbf{随机选择超平面}：不按固定顺序，随机选择投影超平面
+        \item \textbf{基于行范数抽样}：根据矩阵$A$的行范数大小选择迭代的超平面
+        \item \textbf{收敛速度}：Randomized Kaczmarz（RK）算法具有指数阶收敛性
+    \end{itemize}
+    
+    \begin{block}{迭代公式}
+        \[ x_{k+1} = x_k - \frac{b_{i_k} - \alpha_{i_k}^T x_k}{\|\alpha_{i_k}\|^2} \alpha_{i_k} \]
+        其中$i_k$为随机选取的索引。
+    \end{block}
+\end{frame}
+
+\begin{frame}{RK算法的改进与延伸}
+    \begin{block}{非均匀抽取的随机Kaczmarz算法}
+        \begin{itemize}
+            \item 基于行范数概率准则进行加权概率抽样
+            \item 第$i$个超平面被选中的概率$p_i \propto \|\alpha_i\|^2$
+            \item 当所有行范数相同时，退化为原始RK算法
+        \end{itemize}
+    \end{block}
+    
+    \begin{block}{贪婪随机Kaczmarz方法（GRK）}
+        解决退化问题，引入更有效的概率准则
+    \end{block}
+\end{frame}
+
+\begin{frame}{GRK方法的贪婪准则}
+    \begin{block}{最大距离准则}
+        由于正交投影满足：
+        \[ \|x_{k+1} - x^*\|^2 = \|x_k - x^*\|^2 - \|x_{k+1} - x_k\|^2 \]
+        最大化$\|x_{k+1} - x_k\|^2$等价于最大化$\frac{(b_i - \alpha_i^T x_k)^2}{\|\alpha_i\|^2}$
+        \[ i_k = \arg\max_{i \in \{1,2,\cdots,m\}} \frac{(b_i - \alpha_i^T x_k)^2}{\|\alpha_i\|^2} \]
+    \end{block}
+    
+    \begin{block}{最大残差准则}
+        \[ i_k = \arg\max_{i \in \{1,2,\cdots,m\}} (b_i - A_i x_k)^2 \]
+        其中$A_i$表示矩阵$A$的第$i$行。
+    \end{block}
+\end{frame}
+
+\section{非线性Kaczmarz方法}
+\begin{frame}{非线性Kaczmarz方法的基本框架}
+    \begin{block}{非线性方程组}
+        \[ f(x) = 0, \quad f(x) = (f_1(x), f_2(x), \cdots, f_m(x))^T \]
+        $f_i(x): \mathbb{R}^n \to \mathbb{R}$为非线性函数
+    \end{block}
+    
+    \begin{itemize}
+        \item 迭代索引随机选取
+        \item 分块选取
+        \item 结合贪婪策略或随机抽样策略
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{非线性随机Kaczmarz算法（NRK）的推导}
+    \begin{block}{线性近似}
+        泰勒展开并截断至一阶：
+        \[ f(x) \approx f(x^{(k)}) + f'(x^{(k)})(x - x^{(k)}) \]
+        其中$f'(x)$是雅可比矩阵，$\nabla f_i(x)$是第$i$行。
+    \end{block}
+    
+    \begin{block}{超平面方程}
+        \[ \nabla f_i(x^{(k)})^T x = -f_i(x^{(k)}) + \nabla f_i(x^{(k)})^T x^{(k)} \]
+        法向量为$\nabla f_i(x^{(k)})$
+    \end{block}
+    
+    \begin{block}{迭代公式}
+        \[ x^{(k+1)} = x^{(k)} - \frac{f_i(x^{(k)})}{\|\nabla f_i(x^{(k)})\|^2} \nabla f_i(x^{(k)}) \]
+    \end{block}
+\end{frame}
+
+\begin{frame}{算法1：非线性随机Kaczmarz算法（NRK）}
+    \begin{algorithm}[H]
+        \caption{Nonlinear Randomized Kaczmarz Algorithm (NRK)}
+        \begin{algorithmic}[1]
+            \Procedure{NRK}{$f, x_0, T, \varepsilon$}
+                \State \textbf{Initialize:} $x^{(0)} = x_0$, $k = 0$, $r = -f(x^{(0)})$
+                \While{$\|r\| > \varepsilon$ \textbf{and} $k \leq T$}
+                    \State Select $i \in \{1, 2, \cdots, m\}$ according to probability $p_i=\frac{\|{f_i(x)\|^2}}{\|f(x)\|^2}$
+                    \State Compute $g_i = \nabla f_i(x^{(k)})$
+                    \State $x^{(k+1)} = x^{(k)} - \frac{f_i(x^{(k)})}{\|g_i\|^2} g_i$, $k = k + 1$
+                    \State Compute $r = -f(x^{(k)})$
+                \EndWhile
+                \State \textbf{Output:} $x^{(k)}$
+            \EndProcedure
+        \end{algorithmic}
+    \end{algorithm}
+\end{frame}
+
+\begin{frame}{算法2：非线性Kaczmarz算法（NK）}
+    \begin{algorithm}[H]
+        \caption{Nonlinear Kaczmarz Algorithm (NK)}
+        \begin{algorithmic}[1]
+            \Procedure{NK}{$f, x_0, T, \varepsilon$}
+                \State \textbf{Initialize:} $x^{(0)} = x_0$, $k = 0$, $r = -f(x^{(0)})$
+                \While{$\|r\| > \varepsilon$ \textbf{and} $k \leq T$}
+                    \State Set $i = k \mod m + 1$  \Comment{按顺序选择索引}
+                    \State Compute $g_i = \nabla f_i(x^{(k)})$
+                    \State $x^{(k+1)} = x^{(k)} - \frac{f_i(x^{(k)})}{\|g_i\|^2} g_i$, $k = k + 1$
+                    \State Compute $r = -f(x^{(k)})$
+                \EndWhile
+                \State \textbf{Output:} $x^{(k)}$
+            \EndProcedure
+        \end{algorithmic}
+    \end{algorithm}
+\end{frame}
+
+\begin{frame}{算法3：非线性均匀随机Kaczmarz算法（NURK）}
+    \begin{algorithm}[H]
+        \caption{Nonlinear Uniformly Randomized Kaczmarz Algorithm (NURK)}
+        \begin{algorithmic}[1]
+            \Procedure{NURK}{$f, x_0, T, \varepsilon$}
+                \State \textbf{Initialize:} $x^{(0)} = x_0$, $k = 0$, $r = -f(x^{(0)})$
+                \While{$\|r\| > \varepsilon$ \textbf{and} $k \leq T$}
+                    \State Select $i \in \{1, 2, \cdots, m\}$ with $p_i = \text{unidrnd}(m, 1, 1)$
+                    \State Compute $g_i = \nabla f_i(x^{(k)})$
+                    \State $x^{(k+1)} = x^{(k)} - \frac{f_i(x^{(k)})}{\|g_i\|^2} g_i$, $k = k + 1$
+                    \State Compute $r = -f(x^{(k)})$
+                \EndWhile
+                \State \textbf{Output:} $x^{(k)}$
+            \EndProcedure
+        \end{algorithmic}
+    \end{algorithm}
+\end{frame}
+
+\begin{frame}{NK、NURK与NRK的区别}
+    \begin{table}
+        \centering
+        \begin{tabular}{lcc}
+            \toprule
+            \textbf{算法} & \textbf{行选择方式} & \textbf{特点} \\
+            \midrule
+            NK & 顺序选择 ($i = k \mod m + 1$) & 简单直接 \\
+            NURK & 均匀分布随机选择 ($p_i = \frac{1}{m}$) & 遍历所有行 \\
+            NRK & 概率抽样（优先误差大的行） & 减少计算量 \\
+            \bottomrule
+        \end{tabular}
+        \caption{非线性Kaczmarz算法比较}
+    \end{table}
+    
+    \begin{itemize}
+        \item 当迭代步数较大时，NURK算法结果与NK算法大致相同
+        \item NRK算法避免每次迭代计算整个雅可比矩阵
+    \end{itemize}
+\end{frame}
+
+\section{块非线性Kaczmarz方法}
+\begin{frame}{块非线性Kaczmarz方法的提出背景}
+    \begin{itemize}
+        \item 为了降低计算成本，文献[9, 11]提出非线性Kaczmarz方法
+        \item 每次迭代仅使用一行雅可比矩阵，省略伪逆计算
+        \item 块方法弥补Newton-Raphson方法和非线性Kaczmarz方法之间的差距
+        \item 旨在实现计算效率和成本之间的平衡
+    \end{itemize}
+    
+    \begin{block}{超平面方程}
+        \[ \nabla f_i(x^{(k)})^T (x - x^{(k)}) = -f_i(x^{(k)}), \quad i=1,2,\cdots,m \]
+    \end{block}
+\end{frame}
+
+\begin{frame}{块方法的子系统构建}
+    \begin{block}{索引集选择}
+        选择索引集$U_k \subseteq \{1,2,\cdots,m\}$（块对应的行索引）
+    \end{block}
+    
+    \begin{block}{子系统求解}
+        \[ \nabla f_{U_k}(x^{(k)})^T (x - x^{(k)}) = -f_{U_k}(x^{(k)}) \]
+        其中：
+        \begin{itemize}
+            \item $f_{U_k}(x)$表示$f(x)$对索引集$U_k$的限制
+            \item $\nabla f_{U_k}(x^{(k)})$表示雅可比矩阵对$U_k$的限制
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\begin{frame}{块方法的改进变体}
+    \begin{enumerate}
+        \item \textbf{最大残差块非线性Kaczmarz方法} 
+        \begin{itemize}
+            \item 利用近似最大残差准则构建指标集$U_k$
+        \end{itemize}
+        
+        \item \textbf{贪婪上限块非线性Kaczmarz方法}
+        \begin{itemize}
+            \item 通过设置上限阈值引入
+        \end{itemize}
+        
+        \item \textbf{无伪逆贪婪分块非线性Kaczmarz方法}
+        \begin{itemize}
+            \item 采用Gauss-Kaczmarz方法的平均技术
+            \item 通过贪婪策略降低计算复杂度
+        \end{itemize}
+    \end{enumerate}
+\end{frame}
+
+\section{基于残差的加权非线性Kaczmarz方法}
+\begin{frame}{RBWNK方法的核心思想}
+    \begin{itemize}
+        \item 利用残差的$\ell_2$范数提出加权非线性Kaczmarz方法
+        \item 解释为最小化残差向量$\ell_2$范数的梯度下降方法
+        \item 使用雅可比子矩阵的行的加权组合避免计算伪逆
+        \item 显著降低存储要求和计算成本
+    \end{itemize}
+    
+    \begin{block}{本文结构}
+        \begin{enumerate}
+            \item 提出RBWNK方法
+            \item 证明收敛性
+            \item 数值实验验证有效性
+            \item 给出结论
+        \end{enumerate}
+    \end{block}
+\end{frame}
+
+\begin{frame}{算法1：基于残差的加权非线性Kaczmarz（RBWNK）方法}
+    \begin{algorithm}[H]
+        \caption{Residual-Based Weighted Nonlinear Kaczmarz (RBWNK) Method}
+        \begin{algorithmic}[1]
+            \Require 初始估计$x_0 \in \mathbb{R}^n$, 参数$\delta$
+            \For{$k = 0, 1, 2, \cdots$}
+                \State 计算$\delta_k = \frac{1}{2} \left( \frac{(\max_{i \in [m]} |f_i(x_k)|)^2}{\| f(x_k) \|_2^2} + \frac{1}{m} \right)$
+                \State 构建索引子集$\mathcal{U}_k = \left\{ i \mid |f_i(x_k)|^2 \geq \delta_k \| f(x_k) \|_2^2 \right\}.$
+                \State 计算梯度的加权组合: $\omega_k^{(i)} = \begin{cases} f_i^{p-1}(x_k) & p \text{ is even} \\ |f_i(x_k)| f_i^{p-2}(x_k) & p \text{ is odd} \end{cases}, \quad i \in \mathcal{U}_k.$
+                \State 更新$x_{k+1} = x_k - \frac{\omega_k^T f_{\mathcal{U}_k}(x_k)}{\left\| \left( f_{\mathcal{U}_k}'(x_k) \right)^T \omega_k \right\|_2^2} \left( f_{\mathcal{U}_k}'(x_k) \right)^T \omega_k.$
+            \EndFor
+        \end{algorithmic}
+    \end{algorithm}
+\end{frame}
+
+\begin{frame}{RBWNK方法的收敛性定理}
+    \begin{theorem}[定理2.1：算法非崩溃性]
+        如果非线性函数$f$满足局部切锥条件，则算法1中的项$(\nabla f_{U_k}(x^{(k)})^T \omega_k)$非零，即算法1不会中断。
+    \end{theorem}
+    
+    \begin{theorem}[定理3.1：迭代收敛性]
+        如果非线性函数$f$满足局部切锥条件，$\eta = \max_{i \in \{1,2,\cdots,m\}} \eta_i < \frac{1}{2}$，且向量$x^* \in \mathbb{R}^n$满足$f(x^*) = 0$，则算法1的迭代满足：
+        \[\|x_{k+1} - x_\star\|_2^2 \leq \|x_k - x_\star\|_2^2 - \frac{1 - 2\eta}{\sigma_{\max}^2(f_{\mathcal{U}_k}'(x_k))} \frac{\|f_{\mathcal{U}_k}(x_k)\|_{2p}^{2p}}{\|f_{\mathcal{U}_k}(x_k)\|_{2p-2}^{2p-2}}\]
+        其中$|U_k|$表示集合$U_k$的基数，$c, d$为正常数。
+    \end{theorem}
+\end{frame}
+
+\section{数值实验}
+\begin{frame}{实验设置}
+    \begin{block}{比较算法}
+        \begin{itemize}
+            \item 非线性随机Kaczmarz（NRK）方法 
+            \item 残差距离 capped 非线性Kaczmarz（RD-CNK）方法 
+            \item 基于残差的块 capped 非线性Kaczmarz（RB-CNK）方法 
+        \end{itemize}
+    \end{block}
+    
+    \begin{block}{评估指标}
+        \begin{itemize}
+            \item 迭代步数（TT）
+            \item 计算时间（CPU，秒）
+        \end{itemize}
+    \end{block}
+    
+    \begin{block}{停止准则}
+        \[ \text{ERR} = \frac{\|f(x^{(k)})\|}{\|f(x_0)\|} < 10^{-6} \quad \text{或} \quad \text{迭代次数} > 100,000 \]
+    \end{block}
+\end{frame}
+
+\begin{frame}{测试函数}
+    \begin{block}{例4.1：变维函数}
+        \[ \left\{
+\begin{aligned}
+f_k(x) &= x^{(k)} - 1, \, 1 \leq k \leq n, \\
+f_{n+1}(x) &= \sum_{j=1}^n j \left( x^{(j)} - 1 \right), \\
+f_{n+2}(x) &= \left( \sum_{j=1}^n j \left( x^{(j)} - 1 \right) \right)^2,
+\end{aligned}
+\right. \]
+    \end{block}
+    
+    \begin{block}{例4.2：广义Broyden三对角函数 }
+        \[ 
+        \left\{
+\begin{aligned}
+f_k(x) &= \left( 3 - 2x^{(k)} \right) x^{(k)} + 1 - x^{(k-1)} - x^{(k+1)}, \quad 1 \leq k \leq m \\
+x^{(0)} &= x^{(n+1)} = 0
+\end{aligned}
+\right.
+        \]
+    \end{block}
+\end{frame}
+
+\begin{frame}{实验结果}
+    \begin{block}{主要结论}
+        \begin{itemize}
+            \item RBWNK方法在迭代步数和计算时间上均表现优异
+            \item 验证了新方法的有效性和计算效率
+            \item 显著降低了存储要求和计算成本
+        \end{itemize}
+    \end{block}
+    
+    \begin{center}
+        \includegraphics[width=\textwidth]{speed.png}
+    \end{center}
+\end{frame}
+
+\section{结论}
+\begin{frame}{结论与展望}
+    \begin{block}{主要贡献}
+        \begin{itemize}
+            \item 提出了基于残差的加权非线性Kaczmarz方法（RBWNK）
+            \item 理论证明了方法的收敛性
+            \item 数值实验验证了方法的有效性
+            \item 显著降低了存储要求和计算成本
+        \end{itemize}
+    \end{block}
+    
+    \begin{block}{未来工作}
+        \begin{itemize}
+            \item 扩展到更广泛的非线性问题
+            \item 研究更高效的行选择策略
+            \item 应用于实际工程问题
+            \item 优化权重设计以进一步提升性能
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\begin{frame}{参考文献}
+    \bibliographystyle{plainnat}
+    \bibliography{references}
+    % 需要用户自行创建references.bib文件并包含相关文献
+    % [1], [4], [5], [6], [9], [11], [12], [13], [19]
+    % [WangLiBaoGao2022], [LvBaoXingLi2023], [ZhangLi2022]
+\end{frame}
+
+\begin{frame}
+    \centering
+    \Huge 谢谢！
+\end{frame}
+
+\end{document}
